@@ -95,7 +95,15 @@ public class InventoryStorage
         var products = _productRepo.LoadAll();
         foreach (var product in products)
         {
-            _inventory.AddLoadedProduct(product);
+            try
+            {
+                _inventory.AddLoadedProduct(product);
+            }
+            catch (ArgumentException ex)
+            {
+                // Duplicate IDs should not prevent other valid products from being restored.
+                Console.Error.WriteLine($"[Load Warning] Skipped product: {ex.Message}");
+            }
         }
 
         // Advance the shared sequence past all restored IDs so future products cannot reuse them.
@@ -154,7 +162,12 @@ public class InventoryStorage
         int quantity = int.Parse(parts[4], CultureInfo.InvariantCulture);
         double weight = double.Parse(parts[5], CultureInfo.InvariantCulture);
         int minThreshold = int.Parse(parts[6], CultureInfo.InvariantCulture);
-        bool discontinued = parts[7] == "1";
+        bool discontinued = parts[7] switch
+        {
+            "0" => false,
+            "1" => true,
+            _ => throw new FormatException("Discontinued flag must be 0 or 1.")
+        };
 
         return new Product(
             id, name, category, price, quantity,
@@ -190,6 +203,8 @@ public class InventoryStorage
     private static string Escape(string value)
     {
         return value
+            .Replace("\r", string.Empty)
+            .Replace("\n", string.Empty)
             .Replace("\\", "\\\\")
             .Replace(StorageConfig.Delimiter.ToString(), "\\|");
     }

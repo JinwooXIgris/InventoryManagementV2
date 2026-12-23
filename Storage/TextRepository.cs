@@ -22,7 +22,7 @@ public class TextRepository<T>
     }
 
     // Read and deserialize non-empty lines. A missing file represents an empty repository;
-    // malformed records and file access failures are surfaced as StorageException instances.
+    // malformed records are skipped so valid neighboring records can still be recovered.
     public List<T> LoadAll()
     {
         var items = new List<T>();
@@ -46,10 +46,9 @@ public class TextRepository<T>
                 }
                 catch (Exception ex) when (ex is FormatException or ArgumentException)
                 {
-                    // Include the record's location so callers can identify and correct bad data.
-                    throw new StorageException(
-                        $"Invalid record at {FilePath} line {lineNumber}: {ex.Message}",
-                        FilePath, ex);
+                    // Isolate record-level problems: one malformed row should not discard valid rows.
+                    Console.Error.WriteLine(
+                        $"[Load Warning] Skipped corrupt line {lineNumber} in '{FilePath}': {ex.Message}");
                 }
             }
         }

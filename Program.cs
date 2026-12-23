@@ -29,6 +29,11 @@ while (running)
 	// End cleanly if standard input is closed, rather than repeatedly displaying a menu at EOF.
 	if (choice is null)
 		break;
+	if (choice == "0")
+	{
+		running = false;
+		continue;
+	}
 
 	try
 	{
@@ -58,9 +63,6 @@ while (running)
 			case "8":
 				ShowCategorySummaries(inventory);
 				break;
-			case "0":
-				running = false;
-				break;
 			default:
 				Console.WriteLine("Unknown option.");
 				break;
@@ -84,7 +86,8 @@ while (running)
 	}
 	finally
 	{
-		// Runs after every handled menu operation, including failed attempts and exit selection.
+		// Restore terminal styling after each operation, including error paths.
+		Console.ResetColor();
 		Console.WriteLine($"[{DateTime.Now:HH:mm:ss}] Operation finished.");
 	}
 }
