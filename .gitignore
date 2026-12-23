@@ -1,0 +1,3 @@
+# Runtime inventory data and temporary atomic-save files.
+data/
+*.tmp
